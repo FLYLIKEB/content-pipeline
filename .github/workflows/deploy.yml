@@ -1,0 +1,29 @@
+name: Deploy to Lightsail
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Deploy pushed commit
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.INSTAGRAM_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.INSTAGRAM_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/instagram_deploy_key"
+          hosts="$RUNNER_TEMP/instagram_known_hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$hosts"
+          ssh -T -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
+            ubuntu@3.39.48.139 "$GITHUB_SHA"
